@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF7EA">
+  <meta name="color-scheme" content="light">
+  <title>Cores — Mochila Mágica</title>
+  <style>
+    html, body {
+      margin: 0;
+      background: #FFF7EA;
+      background-color: #FFF7EA;
+      color: #3A2E2A;
+      height: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow-x: hidden;
+    }
+    #boot {
+      position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+      background: #FFF7EA; text-align: center;
+    }
+    #boot p { margin: 14px 0 0; font: 700 64px/1 sans-serif; }
+    .boot-pot {
+      width: 86px; height: 74px; border: 6px solid #3A2E2A; border-radius: 8px 8px 28px 28px;
+      position: relative; overflow: hidden; background: #fff;
+    }
+    .boot-fill {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 8%;
+      background: linear-gradient(#ff9474, #ffcf56);
+    }
+  </style>
+  <link rel="icon" href="assets/img/star.webp">
+  <link rel="stylesheet" href="css/game.css">
+  <script>
+    (function () {
+      try {
+        var raw = JSON.parse(localStorage.getItem("mochila-magica.cores") || "{}");
+        var settings = raw.settings || {};
+        var motion = settings.motion;
+        if (!settings.motionChosen && matchMedia("(prefers-reduced-motion: reduce)").matches) motion = "less";
+        document.documentElement.dataset.motion = motion === "less" ? "less" : "full";
+      } catch (e) {
+        document.documentElement.dataset.motion = "full";
+      }
+    })();
+  </script>
+</head>
+<body style="background:#FFF7EA" data-screen="boot" data-bg="cover">
+  <div id="boot" role="status" aria-label="Preparando o jogo">
+    <div>
+      <div class="boot-pot" aria-hidden="true"><div class="boot-fill" id="boot-fill"></div></div>
+      <p>Cores</p>
+    </div>
+  </div>
+
+  <div id="world" aria-hidden="true">
+    <img id="forest-still" class="bg" alt="" src="assets/img/bg-forest.webp">
+    <video id="forest-a" class="bg forest" muted playsinline preload="auto" poster="assets/img/posters/v01.webp">
+      <source src="assets/video/v01.mp4" type="video/mp4">
+      <source src="assets/video/v01.webm" type="video/webm">
+    </video>
+    <video id="forest-b" class="bg forest" muted playsinline preload="auto">
+      <source src="assets/video/v01.mp4" type="video/mp4">
+      <source src="assets/video/v01.webm" type="video/webm">
+    </video>
+    <div class="vignette"></div>
+    <div class="wash"></div>
+    <div id="motes"></div>
+  </div>
+
+  <div id="cinematic" hidden>
+    <img id="camera-still" alt="" src="assets/img/posters/v03-camera.webp">
+    <video id="vid-camera" muted playsinline preload="auto" poster="assets/img/posters/v03-camera.webp">
+      <source src="assets/video/v03-camera.mp4" type="video/mp4">
+      <source src="assets/video/v03-camera.webm" type="video/webm">
+    </video>
+  </div>
+
+  <header class="topbar">
+    <div class="top-left">
+      <button id="btn-gear" class="icon-btn sink" type="button" aria-label="Configurações" aria-expanded="false">
+        <img src="assets/img/icons/engrenagem.webp" alt="">
+      </button>
+      <button id="btn-back" class="icon-btn sink" type="button" aria-label="Voltar" hidden>
+        <img src="assets/img/icons/voltar.webp" alt="">
+      </button>
+    </div>
+    <div id="dots" class="dots" hidden></div>
+    <div id="star-hud" class="star-hud" hidden>
+      <img src="assets/img/star.webp" alt="">
+      <span id="star-num" aria-live="polite">0</span>
+    </div>
+  </header>
+
+  <div id="menu" class="menu" hidden>
+    <div class="sound-row" role="group" aria-label="Som">
+      <button type="button" id="sound-all" class="sink mini" aria-pressed="true">Som</button>
+      <button type="button" id="sound-voice" class="sink mini" aria-pressed="false">Voz</button>
+      <button type="button" id="sound-off" class="sink mini" aria-pressed="false">Mudo</button>
+    </div>
+    <button type="button" id="btn-motion" class="sink motion-toggle" aria-pressed="false">Menos movimento</button>
+    <button type="button" id="btn-rules" class="sink rules-btn">Rever regras</button>
+  </div>
+
+  <main id="stage">
+    <section id="screen-cover" class="screen" data-screen-name="cover">
+      <div class="cover-shade"></div>
+      <div class="cover-copy">
+        <p class="kicker">Mochila Mágica</p>
+        <h1 class="logo">Cores</h1>
+        <button id="btn-start" class="go sink" type="button" aria-label="Começar">
+          <span class="go-plate"></span>
+          <img src="assets/img/btn-play.webp" alt="">
+        </button>
+      </div>
+    </section>
+
+    <section id="screen-open" class="screen" data-screen-name="open" hidden data-phase="talk">
+      <div class="open-layout">
+        <div class="open-copy">
+          <p class="kicker">Mochila Mágica</p>
+          <h1 class="logo">Cores</h1>
+        </div>
+        <div class="slot open-madia" id="slot-open-madia"></div>
+        <div class="chooser">
+          <div id="years" class="years"></div>
+          <div id="subjects" class="subjects"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-closet" class="screen" data-screen-name="closet" hidden>
+      <div class="closet">
+        <div class="mirror-wrap">
+          <div id="mirror" class="mirror" role="img" aria-label="Seu avatar" data-hair="cacheado">
+            <span class="explorer-glow"></span>
+            <div class="explorer-stage">
+              <img class="explorer" alt="" src="assets/img/avatar-girl.webp">
+              <span class="explorer-tint"></span>
+              <img class="explorer-beret" alt="" src="assets/img/beret.webp">
+            </div>
+          </div>
+        </div>
+        <div id="tabs" class="tabs" role="tablist"></div>
+        <div id="swatches" class="swatches"></div>
+        <button id="btn-save" class="save sink" type="button">Salvar</button>
+      </div>
+    </section>
+
+    <section id="screen-lobby" class="screen" data-screen-name="lobby" hidden>
+      <div class="lobby">
+        <div class="slot" id="slot-lobby-madia"></div>
+        <div class="lobby-mid">
+          <p class="kicker">Mochila Mágica</p>
+          <h1 class="logo">Cores</h1>
+          <button id="btn-go" class="go sink" type="button">
+            <span class="go-plate"></span>
+            <img src="assets/img/btn-play.webp" alt="">
+            <span class="go-label">Vamos jogar</span>
+          </button>
+          <button id="btn-closet" class="text-btn sink" type="button">Trocar</button>
+        </div>
+        <div class="slot" id="slot-lobby-child"></div>
+      </div>
+      <div class="lobby-stars" id="lobby-stars" aria-label="Estrelas na mochila">
+        <img src="assets/img/star.webp" alt=""><span id="lobby-num">0</span>
+      </div>
+    </section>
+
+    <section id="screen-play" class="screen" data-screen-name="play" hidden>
+      <button id="btn-hear" class="madia-call sink" type="button" aria-label="Ouvir a Mádia">
+        <img src="assets/img/madia.webp" alt="">
+      </button>
+      <div class="stage-row">
+        <div class="slot" id="slot-play-madia"></div>
+        <div class="stage-mid">
+          <div id="cauldron" class="cauldron" hidden>
+            <video id="vid-mix" muted playsinline preload="auto" poster="assets/img/posters/v06.webp">
+              <source src="assets/video/v06.mp4" type="video/mp4">
+            </video>
+            <div id="liquid" class="liquid"></div>
+            <div class="mix-dots" aria-hidden="true"><i id="mix-a"></i><i id="mix-b"></i></div>
+            <button id="mix-clear" class="mix-clear sink" type="button" aria-label="Esvaziar"></button>
+          </div>
+          <div id="hit-slot" class="hit-slot" hidden>
+            <canvas id="hit-key"></canvas>
+            <video id="vid-hit" class="src-video" muted playsinline preload="auto" poster="assets/img/posters/v05.webp">
+              <source src="assets/video/v05.mp4" type="video/mp4">
+            </video>
+          </div>
+          <div id="targets" class="targets"></div>
+        </div>
+        <div class="slot" id="slot-play-child"></div>
+      </div>
+      <div id="clue" class="clue"></div>
+      <div class="dock" id="dock">
+        <button id="btn-cap" class="icon-btn sink" type="button" aria-label="Legenda" aria-pressed="false">
+          <img src="assets/img/icons/legenda.webp" alt="">
+        </button>
+        <div id="palette" class="palette"></div>
+      </div>
+    </section>
+
+    <section id="screen-end" class="screen" data-screen-name="end" hidden>
+      <div id="end-forest" class="end-forest">
+        <img id="end-forest-img" alt="" src="assets/img/bg-forest.webp">
+        <div id="end-bloom" class="end-bloom"></div>
+      </div>
+      <video id="vid-end" class="end-video" muted playsinline preload="auto" poster="assets/img/posters/v07.webp">
+        <source src="assets/video/v07.mp4" type="video/mp4">
+        <source src="assets/video/v07.webm" type="video/webm">
+      </video>
+      <img id="end-still" class="end-still" alt="" src="assets/img/posters/v07.webp">
+      <div class="end-card">
+        <div id="end-portrait" class="end-portrait" aria-hidden="true">
+          <span class="look-glow"></span>
+          <img id="end-hero" class="end-hero" alt="">
+          <span class="look-tint"></span>
+          <img class="end-hero-beret" alt="" src="assets/img/beret.webp">
+        </div>
+        <div class="end-score">
+          <img src="assets/img/star.webp" alt="">
+          <span id="end-num">0</span>
+        </div>
+        <div id="end-beret" class="end-beret" hidden>
+          <img src="assets/img/beret.webp" alt="Boina">
+          <p>Pro baú!</p>
+        </div>
+        <div class="end-actions">
+          <button id="btn-replay" class="icon-btn sink big" type="button" aria-label="Jogar de novo">
+            <img src="assets/img/icons/refazer.webp" alt="">
+          </button>
+          <button id="btn-home" class="icon-btn sink big" type="button" aria-label="Voltar">
+            <img src="assets/img/icons/voltar.webp" alt="">
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="rules" class="rules" hidden>
+    <div class="rules-card">
+      <p id="rules-text"></p>
+      <div class="rules-pics">
+        <img src="assets/img/icons/som.webp" alt="">
+        <img src="assets/img/pots/azul.webp" alt="">
+        <img src="assets/img/objects/borboleta.webp" alt="">
+      </div>
+      <button id="btn-rules-close" class="icon-btn sink" type="button" aria-label="Fechar">
+        <img src="assets/img/icons/voltar.webp" alt="">
+      </button>
+    </div>
+  </div>
+
+  <button id="btn-skip" class="skip-btn" type="button" hidden>Pular introdução</button>
+  <p id="caption" class="caption" hidden></p>
+  <img id="ghost" class="ghost" alt="" hidden>
+
+  <div id="actor-park">
+    <div id="actor-madia" class="actor">
+      <img class="pose pose-idle" alt="" src="assets/img/madia.webp">
+      <img class="pose pose-cheer" alt="" src="assets/img/madia-cheer.webp">
+      <canvas id="madia-key" class="pose pose-video"></canvas>
+      <video id="vid-madia" class="src-video" muted playsinline preload="auto" src="assets/video/v02.mp4"></video>
+      <video id="vid-fala" class="src-video" muted playsinline preload="auto" src="assets/video/v03-fala.mp4"></video>
+    </div>
+    <div id="actor-child" class="actor is-girl">
+      <span class="look-glow"></span>
+      <img class="pose pose-idle" id="child-idle" alt="" src="assets/img/avatar-girl.webp">
+      <img class="pose pose-cheer" id="child-cheer" alt="" src="assets/img/avatar-cheer.webp">
+      <canvas id="child-key" class="pose pose-video"></canvas>
+      <video id="vid-cheer" class="src-video" muted playsinline preload="auto" src="assets/video/v04.mp4"></video>
+      <span class="look-tint"></span>
+      <img class="worn-beret" alt="" src="assets/img/beret.webp">
+      <div class="portrait" id="child-portrait"><img id="portrait-img" alt=""></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
