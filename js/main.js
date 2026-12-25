@@ -706,6 +706,7 @@ function resetPlayfield() {
   $("cinematic").hidden = true;
   stickyCaption = false;
   $("caption").hidden = true;
+  document.querySelectorAll(".star-fly").forEach((star) => star.remove());
   session.mix = [];
   session.brush = null;
   session.locked = false;
@@ -919,9 +920,10 @@ function tickStar() {
 }
 
 function flyOne() {
+  const token = session.flow;
   return new Promise((resolve) => {
     if (motionLess()) {
-      tickStar();
+      if (token === session.flow && document.body.dataset.screen === "play") tickStar();
       resolve();
       return;
     }
@@ -942,7 +944,7 @@ function flyOne() {
       if (settled) return;
       settled = true;
       star.remove();
-      tickStar();
+      if (token === session.flow && document.body.dataset.screen === "play") tickStar();
       resolve();
     };
     const anim = star.animate(
